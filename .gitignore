@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Виртуальные окружения и локальные кэши сборки
+.venv/
+.venv*/
+.uv-cache/
+.tmp/
+.cache/
+
+# Инструменты
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# PyInstaller
+packaging/build/
+packaging/dist/
+
+# IDE / ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Локальные секреты и профили (PLAN.md §3.7 — никогда в репозиторий)
+accounts.json
+*.token
+secrets/

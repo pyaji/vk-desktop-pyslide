@@ -1,0 +1,78 @@
+/* base.qss — только форм-фактор (PLAN.md §3.6).
+   Цвета не хардкодим: всё через palette(...), иначе QPalette из theme.py перестаёт работать (§10.9). */
+
+QMainWindow::separator {
+    width: 1px;
+    height: 1px;
+    background: palette(mid);
+}
+
+QSplitter::handle:horizontal {
+    width: 1px;
+    background: palette(mid);
+}
+
+QListView, QTreeView {
+    border: 0px;
+    outline: 0px;
+}
+
+QPlainTextEdit#composer {
+    border: 1px solid palette(mid);
+    border-radius: 12px;
+    padding: 6px 8px;
+}
+
+QPushButton {
+    border: 1px solid palette(mid);
+    border-radius: 8px;
+    padding: 4px 12px;
+}
+
+QPushButton:default {
+    border: 1px solid palette(highlight);
+}
+
+QPushButton:pressed {
+    padding-top: 5px;
+    padding-bottom: 3px;
+}
+
+QScrollBar:vertical {
+    width: 10px;
+    margin: 0px;
+    background: transparent;
+}
+
+QScrollBar::handle:vertical {
+    background: palette(mid);
+    border-radius: 5px;
+    min-height: 32px;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    height: 10px;
+    margin: 0px;
+    background: transparent;
+}
+
+QScrollBar::handle:horizontal {
+    background: palette(mid);
+    border-radius: 5px;
+    min-width: 32px;
+}
+
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+QToolTip {
+    padding: 4px 6px;
+    border: 1px solid palette(mid);
+}

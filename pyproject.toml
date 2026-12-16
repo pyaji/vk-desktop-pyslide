@@ -1,0 +1,76 @@
+[project]
+name = "vk-desktop-qt"
+version = "0.0.0"
+description = "VK Desktop на Qt Widgets (PySide6): порт vk-desktop без Electron и без переноса CSS"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Environment :: X11 Applications :: Qt",
+  "Topic :: Communications :: Chat",
+]
+dependencies = ["PySide6>=6.7"]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2",
+  "pytest-qt>=4.4",
+  "ruff>=0.6",
+  "mypy>=1.10",
+  "pre-commit>=3.7",
+  "pyinstaller>=6.6",
+]
+
+[project.scripts]
+vk-desktop-qt = "vk_desktop.main:main"
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vk_desktop"]
+
+# ─── ruff: lint + format (PLAN.md §11) ────────────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "tools"]
+extend-exclude = ["packaging", "*.md"]
+
+[tool.ruff.lint]
+# T20 — print запрещён (аналог no-console из оригинала); I — isort; UP/B/SIM — базовая гигиена.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "T20", "RUF"]
+# Комментарии и строки в проекте по-русски (PLAN.md пишется тем же языком): «похожие на латиницу»
+# кириллические символы — ложные срабатывания, а не ошибка.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vk_desktop"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ─── mypy --strict по ядру (PLAN.md §11) ──────────────────────────────────────
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["vk_desktop"]
+strict = true
+warn_unreachable = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+
+# ─── pytest (offscreen — см. tests/conftest.py) ───────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+qt_api = "pyside6"
+filterwarnings = ["error::DeprecationWarning:vk_desktop.*"]
