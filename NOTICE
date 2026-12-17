@@ -1,0 +1,57 @@
+vk-desktop-qt
+Copyright (c) 2026 Elias Arkhipov
+
+Этот проект — порт приложения vk-desktop (Vue 3 + Electron) на нативные Qt Widgets.
+Исходник и «исполняемая спецификация» протокола VK:
+
+    vk-desktop — Copyright (c) danyadev <danyadev@mail.ru>
+    https://github.com/danyadev/vk-desktop
+    лицензировано под Apache License, Version 2.0
+    (полный текст приведён в файле LICENSE.upstream)
+
+Что взято из оригинальной работы
+
+Логика, константы и обработчики ошибок переведены с TypeScript на Python, файл в файл, и
+сопоставление зафиксировано в PLAN.md:
+
+    src/vk_desktop/core/api.py, transport.py, ratelimit.py, utils.py,
+                      json_serializer.py, storage.py, constants.py
+        ← vk-desktop/src/services/Api.ts, misc/*.ts, contracts/api/index.ts
+    src/vk_desktop/core/engine.py (M5), auth.py (M3)
+        ← vk-desktop/src/services/Engine.ts, Auth.ts
+    src/vk_desktop/state/, actions/            ← vk-desktop/src/store/, src/actions/
+    tools/gen_dto.py (M2)                      ← vk-desktop/src/services/contracts/
+
+Все перечисленные файлы были переписаны вручную (смена языка, системы типов, событийной модели и
+способа отмены операций) — это производные работы в смысле §1 Apache License 2.0, а не дословные
+копии; исходный код оригинала в дерево этого репозитория не включён.
+
+Как это соотносится с лицензией этого проекта
+
+Собственный код этого проекта публикуется под MIT License (файл LICENSE). Производные от vk-desktop
+части остаются доступны и под условиями Apache-2.0, поэтому при распространении этого проекта или его
+частей сохраняйте файлы `LICENSE`, `LICENSE.upstream` и `NOTICE` — то есть и уведомление об
+авторстве danyadev, и текст Apache License 2.0.
+
+Происхождение кода
+
+Код этого репозитория написан AI-агентом: связка DeepSeek Harness (агентская обвязка с доступом к
+исходнику vk-desktop, терминалу, линтеру, типам и тестам) и модель qwen3.8-flash-next
+(квант unsloth-ud-iq4_xs-v31), развёрнутая в strata.
+
+Роль человека: постановка задач, архитектурные решения и выбор вариантов (PySide6 вместо PyQt6,
+отказ от любой веб-обёртки и от CSS-паритета, схема хранения секретов, источник тестовых фикстур,
+лицензия), проверка результата и его публикация. В файле LICENSE правообладателем указан публикатор
+как лицо, организовавшее и принявшее эту работу; авторство агента не заявляется — код вторичен по
+отношению к vk-desktop (см. выше).
+
+Каждый коммит несёт трейлер:
+
+    Generated-by: DeepSeek Harness + qwen3.8-flash-next (strata)
+
+Это часть происхождения проекта: при распространении сохраняйте трейлеры и этот файл.
+
+Торговые марки
+
+VK, «ВКонтакте» и связанные обозначения — торговые марки ООО «ВКонтакте». Проект не разрабатывается,
+не одобряется и не поддерживается ООО «ВКонтакте».

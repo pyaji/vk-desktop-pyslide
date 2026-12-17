@@ -25,7 +25,7 @@
 | Секреты (токены) | ✅ **Принято B**: мастер-ключ в OS-хранилище (DPAPI / Keychain / Secret Service) + AES-GCM для `accounts.json`, явный фолбэк plaintext+0600. M3 = 8–11 чд | §3.7.1, §14.1 |
 | Орфография | В MVP **нет**. Цель на M8+ — подчёркивание по hunspell-словарям (`pyenchant`), решения по деньгам нет | §3.12 |
 | Оценка | MVP (M0–M8: вход, диалоги, история, текст) ≈ 62–83 чд; полный паритет (M0–M12) ≈ 84–115 чд (с учётом принятых секретов B, §14.1) | §9 |
-| Статус | **M0 закрыта**: скелет, тема, границы слоёв, CI, рабочий `vk.spec`. Дальше — §15 шаг 2 (фикстуры) | §9, §15 |
+| Статус | **M1 закрыта** (кроме съёмки фикстур: снапшоттер готов, запуск разовый — за человеком): ядро сети `core/api.py` + `ratelimit`/`transport`/`utils`/`storage`/`json_serializer` под `mypy --strict`, 132 теста, снапшоттер `tools/snap_fixtures.py` + `tools/redact.py`. Дальше — M2 (`tools/gen_dto.py`) | §9, §15 |
 
 ---
 
@@ -90,8 +90,8 @@
 
 ### 3.1 PyQt6 vs PySide6 — принято: PySide6 ✅
 
-- PyQt6 лицензирован **GPLv3 или коммерчески** (Riverbank). Релиз под `Apache-2.0`, как у оригинала,
-  с PyQt6 юридически невозможен без GPL-совместимой сборки или покупки лицензии.
+- PyQt6 лицензирован **GPLv3 или коммерчески** (Riverbank). С ним релиз собственного кода под MIT
+  (§14.1) невозможен без GPL-сборки или покупки лицензии у Riverbank.
 - PySide6 — **LGPL v3**: динамическая линковка, закрытые сборки допустимы, официальная от Qt.
 - API различается косметически: `from PySide6.QtWidgets import ...`, `Signal`/`Slot` вместо
   `pyqtSignal`/`pyqtSlot`, `exec()` одинаково, enum-пути одинаковые (`Qt.AlignmentFlag.AlignLeft`).
@@ -444,17 +444,21 @@ vk-desktop-qt/
 ├── src/vk_desktop/
 │   ├── main.py               # QApplication, палитра, AppState wiring, MainWindow
 │   ├── core/
-│   │   ├── api.py            # ApiClient: QNAM, retry+backoff+jitter, captcha/refresh hooks, execute
-│   │   ├── auth.py           # OAuth password/2FA/trusted_hash, messenger token
-│   │   ├── qr_auth.py        # QR-вход
-│   │   ├── engine.py         # longpoll: a_check, failed 1/2/4
-│   │   ├── uploader.py       # photos.getMessagesUploadServer / saveMessagesPhoto / docs
-│   │   ├── image_cache.py    # QNetworkDiskCache + LRU QPixmap + отмена
-│   │   ├── storage.py        # JsonStorage + backend + encode/decode
-│   │   ├── secrets.py
-│   │   ├── i18n.py           # L.get, плюралы/роды, генератор из ru.py
-│   │   ├── ratelimit.py      # AsyncRateLimiter
-│   │   └── utils.py          # debounce/newtype-обёртки/translit/date
+│   │   ├── constants.py      # ✅ версии, таймауты, backoff, app_id/secret/scope, списки методов, коды ошибок
+│   │   ├── errors.py         # ✅ ApiError / FetchError / AbortError / MethodError / ExecuteError
+│   │   ├── utils.py          # ✅ scalarToStr, toUrlParams, equalJitterBackoff, randomInt (+ debounce, translit)
+│   │   ├── ratelimit.py      # ✅ RateLimiter (семафор 3/1000 мс) + `Scheduler`: QTimer или блокирующий
+│   │   ├── transport.py      # ✅ Transport-протокол: QNAM (GUI) и urllib (CLI-снапшоттер)
+│   │   ├── api.py            # ✅ ApiClient: retry+backoff+jitter, captcha/refresh hooks, execute
+│   │   ├── json_serializer.py# ✅ порт misc/jsonSerializer.ts (Map/Set/undefined в JSON)
+│   │   ├── storage.py        # ✅ JsonStorage + backend (fsync + chmod) + encode/decode
+│   │   ├── auth.py           # OAuth password/2FA/trusted_hash, messenger token (M3)
+│   │   ├── qr_auth.py        # QR-вход (M3)
+│   │   ├── engine.py         # longpoll: a_check, failed 1/2/4 (M5)
+│   │   ├── uploader.py       # photos.getMessagesUploadServer / saveMessagesPhoto / docs (M9)
+│   │   ├── image_cache.py    # QNetworkDiskCache + LRU QPixmap + отмена (M9)
+│   │   ├── secrets.py        # мастер-ключ в OS-хранилище + обёртка над accounts.json (M3, §14.2-B)
+│   │   └── i18n.py           # L.get, плюралы/роды, генератор из ru.py (M6)
 │   ├── dto/                  # ответы VK API (TypedDict/dataclass), генерируется из TS
 │   │   ├── methods.py        # параметры/ответы 48 методов
 │   │   └── objects.py        # 20 объектов
@@ -475,9 +479,10 @@ vk-desktop-qt/
 │   │   └── widgets/          # avatar, icon_button, load_error, counter, tabs, spinner
 │   └── resources/            # icons/, i18n/ru.py, qss/base.qss, icons.qrc
 ├── tools/
-│   ├── gen_dto.py            # TS-контракты → dto/*.py   (§7)
-│   ├── gen_i18n.py           # ru.ts → ru.py
-│   └── snap_fixtures.py      # снятие фикстур API из работающего vk-desktop
+│   ├── gen_dto.py            # TS-контракты → dto/*.py   (§7, M2)
+│   ├── gen_i18n.py           # ru.ts → ru.py (M6)
+│   ├── redact.py             # ✅ детерминированное обезличивание ответов перед коммитом фикстур
+│   └── snap_fixtures.py      # ✅ разовый снимок ответов API (токен из аргумента, запись только redacted)
 ├── tests/                    # pytest; fixtures/{api,engine}/*.json
 └── packaging/                # vk.spec, *.iss, Info.plist, linuxdeploy
 ```
@@ -490,6 +495,8 @@ vk-desktop-qt/
 - `domain`, `dto`, `converters`, `core`, `resources` не импортируют `ui`, `state`, `actions`.
 - `state` не импортирует `ui`, `actions`.
 - `actions` не импортирует `ui`.
+- ничто в `src/vk_desktop` не импортирует `tools/`: скрипты разработки (съёмка фикстур,
+  генераторы) живут вне приложения и не должны становиться его зависимостью.
 - `ui` не импортирует `core.api` напрямую — только через `actions/` (единственное исключение —
   `image_cache` из делегатов/моделей по явной лицензии).
 - Проверка — `tests/test_architecture.py` на `ast`: парсер импортов, запрет по префиксу модуля.
@@ -655,6 +662,12 @@ def find_node(history, node_id, exact: bool) -> int | None: ...
 14. Смоук-контракт для CI: `VK_DESKTOP_SMOKE=1` закрывает окно сразу после показа, поэтому
     «приложение запускается» проверяется в offscreen-режиме на трёх ОС без дисплея.
 
+
+
+16. Происхождение коммита не скрывается: каждый коммит содержит трейлер
+    `Generated-by: DeepSeek Harness + qwen3.8-flash-next (strata)`. Правки человека допускаются без
+    трейлера; если коммит смешанный — оба факта указываются в теле сообщения.
+
 ---
 
 ## 11. Тесты и CI
@@ -734,6 +747,10 @@ def find_node(history, node_id, exact: bool) -> int | None: ...
 | Секреты (токены) | **B**: мастер-ключ в OS-хранилище (Win `CryptProtectData`, macOS Keychain, Linux Secret Service) + AES-GCM/Fernet для `accounts.json`; если хранилища нет — явный предупреждающий диалог и фолбэк plaintext+0600. Все чтения/записи — только через `core/secrets.py` (`get_bytes`/`set_bytes`), с M3 | §3.7.1 |
 | Фикстуры для тестов протокола | **Python-снапшоттер `tools/snap_fixtures.py`** с разовым вводом логина+2FA (или `--token`), без сборки Electron-оригинала. Обязателен режим `--redact`: фикстуры коммитятся в репозиторий | §15.2 |
 
+| Лицензия | **MIT** на собственный код + `NOTICE` и `LICENSE.upstream` (Apache-2.0, © danyadev): производные от vk-desktop части переведены с TypeScript, поэтому уведомление об авторстве и текст Apache сохраняются при распространении. до M12 публикация на PyPI запрещена classifier'ом `Private :: Do Not Upload` | README, NOTICE |
+
+| Происхождение кода | **AI-driven порт**: код пишет агент (DeepSeek Harness + qwen3.8-flash-next в strata), человек ставит задачи, принимает архитектурные решения и ревьюит. В каждом коммите — трейлер `Generated-by: …`; происхождение не скрывается ни в README, ни в NOTICE | README, NOTICE |
+
 Последствие для M0: минимум по CI — `windows-2022`, `macos-14`, `ubuntu-22.04`, только x64+arm64;
 никаких win32-артефактов и compat-слоя под старые ОС.
 
@@ -755,15 +772,42 @@ def find_node(history, node_id, exact: bool) -> int | None: ...
    `QStackedWidget`/`QSplitter`), `tests/test_smoke.py` (24 теста, включая проверку запуска бинаря в
    offscreen), `tests/test_architecture.py` (границы §5), CI `verify.yml` (3 ОС) и `packaging/vk.spec`
    (onedir-сборка собрана и запущена на Linux). Остался §15 шаг 2.
-2. Написать `tools/snap_fixtures.py` (чистый Python, без Electron-оригинала): разовый ввод
-   логина/пароля + 2FA (или `--token`, полученный вручную), далее `auth.login`/`auth.complete2fa` теми же
-   `MESSENGER_APP_ID`/`VERSION`, что в §8. Снять 15–20 фикстур в `tests/fixtures/`:
-   `users.get` (self), `account.getInfo`, `messages.getConversations` (3 списка + пустой),
-   `messages.getHistory` (текст, вложения, пересылка, reply, pinned, `read_state`),
-   `messages.getLongPollServer`, `getLongPollHistory` (сырые `updates` минимум на 8 из 21 типа),
-   `docs.getUploadServer`, `messages.getById` с `failed:1|2|4`.
-   Требования: учётные данные не пишутся на диск; режим `--redact` по умолчанию (peer/user id →
-   детерминированный маппинг, имена → «User N», тексты → синтетические строки той же длины и формы,
-   ссылки вложений → заглушки); перед коммитом — ручной просмотр диффа фикстур.
-3. Реализовать `core/api.py` (QNAM + retry + jitter + rate limit) и покрыть тестами на этих фикстурах →
-   дальше весь M2–M5 идёт «по-протоколу», а UI (M6+) подключается к уже проверенному ядру.
+2. ✅ **Выполнено.** `tools/snap_fixtures.py` + `tools/redact.py` — чистый Python, без Electron и без
+   Qt в самом обезличивании (Qt в `core.transport` и в `TimerScheduler`; для снапшоттера к ним
+   прилагается `UrllibTransport` + `SleepScheduler`). Отклонения от первоначального текста:
+
+   * **вход только по токену** (`--token` / `VK_FIXTURES_TOKEN`): цепочка `auth.login` + 2FA +
+     `trusted_hash` — это M3 (`core/auth.py`), не стоит её писать дважды;
+   * **список методов взят из исходника, а не из предположения**: приложение не вызывает
+     `account.getInfo`, `docs.getUploadServer` и `messages.getById`. Снимаются `users.get` (self и
+     по id из ответов), `groups.getById`, `messages.getConversations` (2 страницы по
+     `start_from_minor_sort_id`), `getConversationsById`, `getHistory`, `getByConversationMessageId`,
+     `getMessageReadPeers`, `getDiff`, `getDiffContent`, `search`, `searchConversations`,
+     `getLongPollServer`, `photos.getMessagesUploadServer` — то есть ровно то, что читают
+     `loadInitialData`/`loadConvoHistory`/`handleEngineUpdates`;
+   * **конверты ошибок** (`--error-samples`) снимаются заведомо неверными читающими аргументами и
+     пишутся как `errors/*.json` — формат `error` нигде не документирован;
+   * **longpoll**: `messages.getLongPollHistory` приложением не вызывается (longpoll — прямой
+     `POST ?act=a_check` из `Engine.ts`), поэтому снимается тот же POST (`--longpoll-wait`), а
+     ответы обычно пустые. Заставить VK прислать ≥ 8 из 21 типа событий по требованию нельзя →
+     **сырые кортежи событий пишутся руками по `contracts/IEngine.ts` в M5**; снапшоттер даёт
+     только реальные «живые» ответы и проверяет на них позиционный разбор;
+   * **обезличивание по умолчанию и без RNG**: один `Redactor` на запуск (связи «беседа ↔ сообщение
+     ↔ автор» между файлами сохраняются), id → синтетические того же рода (отрицательные остаются
+     отрицательными, беседы ≥ 2·10⁹ — в диапазоне бесед), тексты → той же длины с сохранением
+     пробелов и пунктуации (иначе тесты вёрстки врут), имена → «User N»/«Group N», ссылки и
+     `upload_url` → `https://stub.invalid/…`, токены/телефоны/почты/`hash`/`key` вырезаются.
+     Курсоры порядка (`major_id`, `minor_sort_id`, …) и метки времени не меняются намеренно.
+     Перед записью каждого файла ответ проверяется на вхождение токена (`ensure_clean`) — при
+     попадании снапшоттер падает, а не пишет файл. Сводка подмен + незнакомые ключи longpoll →
+     `manifest.json`, затем обязателен ручной `git diff`.
+
+3. ✅ **Выполнено.** `core/api.py` — порт `Api.ts` (тот же порядок параметров `{access_token, v, lang,
+   ...params}`, `X-User-Agent`, `Semaphore(3, 1000)` с отложенным релизом, `equalJitterBackoff`,
+   `execute`-батчинг со строчным кодом байт-в-байт, обработчики `5`/`6`/`14` и общий gate
+   обновления messenger-токена). 30+ тестов на подставном транспорте (`tests/fakes.py`): счёт
+   запросов и диапазоны задержек ретраев, jitter, код батча, разделение `fetchMany`/`fetchParallel`,
+   шлюз капчи и шлюз refresh, «ошибка refresh → ровно один logout». Три осознанных отличия
+   зафиксированы в докстринге модуля (нет переклассификации `ServerError` → `NetworkError`;
+   отмена запроса — в M5 вместе с `engine.py`; ожидающий шлюза проваливает собственную ошибку
+   метода, а не причину отказа refresh). M2–M5 идут поверх этого ядра.
