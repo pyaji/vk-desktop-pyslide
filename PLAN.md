@@ -483,7 +483,7 @@ vk-desktop-qt/
 │   ├── gen_i18n.py           # ru.ts → ru.py (M6)
 │   ├── redact.py             # ✅ детерминированное обезличивание ответов перед коммитом фикстур
 │   └── snap_fixtures.py      # ✅ разовый снимок ответов API (токен из аргумента, запись только redacted)
-├── tests/                    # pytest; fixtures/{api,engine}/*.json
+├── tests/                    # pytest; fixtures/vk/*.json + manifest.json (обезличено)
 └── packaging/                # vk.spec, *.iss, Info.plist, linuxdeploy
 ```
 
@@ -596,9 +596,10 @@ def find_node(history, node_id, exact: bool) -> int | None: ...
 - `PEER_FIELDS` / `PEER_USER_EXTRA_FIELDS` / `PEER_GROUP_EXTRA_FIELDS`, `CONVOS_PER_PAGE=20`,
   `MAX_PINNED_CONVOS=5`, `MAX_MESSAGE_ATTACHES=10`, typing `TYPING_DURATION=5000`.
 
-Фикстуры: `tools/snap_fixtures.py` ходит тем же кодом `vk-desktop` (через `window.api` из
-`exposeFeatures()` в DevTools) и складывает реальные ответы в `tests/fixtures/api/`. Это дешевле,
-чем писать моки руками, и даёт проверку эквивалентности порта.
+Фикстуры: `tools/snap_fixtures.py` — чистый Python, тот же `core/api.py`, что и у приложения;
+разово снимает ответы реального аккаунта в `tests/fixtures/vk/` через `tools/redact.py`
+(детерминированное обезличивание, §15.2). Это дешевле ручных моков и одновременно служит
+проверкой эквивалентности порта: фикстуры описаны ответами оригинала, а не нашим воображением.
 
 ---
 
@@ -676,7 +677,9 @@ def find_node(history, node_id, exact: bool) -> int | None: ...
 - Слои: `domain/History` + `core/jsonSerializer` + `converters/*` (фикстуры реальных ответов) —
   100% покрытие ядра; `actions/engine_updates` — табличные тесты на всех 21 типах апдейта;
   `ui` — смоук: модель диалогов/истории (rows, dataChanged, sizeHint) + `qtbot.waitSignal`.
-- Фикстуры — из работающего `vk-desktop` (`tools/snap_fixtures.py`) и записанных longpoll-апдейтов.
+- Фикстуры — снимок `tools/snap_fixtures.py` (обезличенные ответы в `tests/fixtures/vk/`) и
+  вручную записанные кортежи longpoll-событий всех 21 типа (M5): сырые `updates` снимаются
+  коротким `--longpoll-wait`, но позиционные кортежи в таком виде непригодны для тестов.
 - `mypy --strict`: весь пакет `vk_desktop` (не только `core/domain/converters/actions` — дешевле
   держать один режим, чем два; `tests.*` ослаблены). `ruff` (lint+format, `line-length=100`,
   `isort`, `T20` на `print` вместо `no-console`). Из `RUF` исключены `RUF001..RUF003`
