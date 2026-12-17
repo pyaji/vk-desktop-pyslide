@@ -8,6 +8,8 @@
 4. `actions` — без `ui`.
 5. `ui` — без сетевых модулей ядра; сеть только через `actions/`, исключение (явная лицензия) —
    `core.image_cache`, плюс `core.i18n`/`core.utils`/`core.constants` как чистые утилиты.
+6. Ничто в пакете — без `tools/`: скрипты разработки (съёмка фикстур, генераторы) живут вне
+   приложения и не должны становиться его зависимостью.
 """
 
 from __future__ import annotations
@@ -91,10 +93,17 @@ def _layer_of(parts: list[str]) -> str | None:
 def test_import_boundaries(path: Path) -> None:
     parts, _is_package = _module_parts(path)
     layer = _layer_of(parts)
+    imports = _imports_of(path)
+
+    for name in imports:
+        assert not name.startswith("tools."), (
+            f"приложение не должно импортировать tools/: {path.name} → {name}"
+        )
+
     if layer is None:  # vk_desktop/__init__.py, main.py, __main__.py — координация, правила нет
         return
 
-    for name in _imports_of(path):
+    for name in imports:
         root = name.split(".", 1)[0]
         imported_layer = _layer_of(name.split("."))
 
